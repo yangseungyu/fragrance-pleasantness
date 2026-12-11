@@ -22,7 +22,7 @@
 
 | 위치 | 설명 |
 |---|---|
-| `solution.ipynb` | 풀이 노트북. Colab에서 그대로 실행하면 학습부터 제출 파일 생성, 점수 확인까지 진행됨 |
+| `solution.ipynb` | 풀이 노트북. 실행 결과가 저장되어 있어 GitHub에서 바로 볼 수 있고, Colab에서 그대로 실행하면 학습부터 제출 파일 생성, 점수 확인까지 진행됨 |
 | `make_dataset.py` | 원본 실험 데이터로 train/test/sample_submission을 만드는 스크립트 |
 | `data/train.csv` | 학습 데이터 28,902행, 18열 (정답 `pleasantness` 포함) |
 | `data/test.csv` | 테스트 데이터 12,387행, 18열 (정답 없음, 첫 열이 `index`) |
@@ -59,9 +59,21 @@
 
 숫자형 12개, 문자형 5개(subject_id, gender, odor_name, dilution, panel_code)입니다.
 
-## 실행 방법 (Colab 기준)
+## 실행 방법
 
-### 1. 노트북 열기
+결과를 확인하는 방법은 두 가지입니다. 실행 없이 코드와 결과만 보려면 방법 1, 직접 실행해 보려면 방법 2를 따르면 됩니다.
+
+### 방법 1. GitHub에서 바로 보기 (실행 없이)
+
+이 저장소에서 `solution.ipynb`를 누르면 브라우저에서 바로 코드와 실행 결과를 볼 수 있습니다. 설치나 로그인은 필요 없습니다.
+
+https://github.com/yangseungyu/fragrance-pleasantness/blob/main/solution.ipynb
+
+노트북에는 실제로 실행한 결과가 저장되어 있어서 데이터 미리보기, 전처리 결과, 학습 로그(100회마다 MAE), 예측값, 마지막 셀의 테스트 MAE(16.036...)까지 확인할 수 있습니다. 노트북이 바로 안 보이거나 "Unable to render" 메시지가 나오면 새로고침하면 됩니다.
+
+### 방법 2. Colab에서 직접 실행하기
+
+#### 1) 노트북 열기
 
 다음 두 방법 중 하나로 엽니다.
 
@@ -71,11 +83,11 @@
 
 데이터 파일을 따로 내려받거나 Colab에 업로드할 필요는 없습니다.
 
-### 2. 전체 실행
+#### 2) 전체 실행
 
 Colab 메뉴에서 `런타임 > 모두 실행`을 누릅니다. "이 노트북은 Google에서 작성하지 않았습니다"라는 경고가 뜨면 `무시하고 계속`을 누르면 됩니다. GPU는 필요 없고 기본 CPU 런타임으로 1\~2분 정도 걸립니다.
 
-### 3. 셀별로 하는 일
+#### 3) 셀별로 하는 일
 
 1. 첫 번째 코드 셀에서 이 저장소를 `git clone`하고 저장소 폴더(`/content/fragrance-pleasantness`)로 이동한 뒤, `data/` 폴더에서 train, test, sample_submission을 읽습니다.
 2. train과 test를 출력해 데이터 모양을 확인합니다.
@@ -86,16 +98,16 @@ Colab 메뉴에서 `런타임 > 모두 실행`을 누릅니다. "이 노트북�
 7. test를 예측하고, 예측값을 `sample_submission`의 `pleasantness` 열에 넣어 `sample_submission.csv`로 저장합니다.
 8. 마지막 셀에서 `data/solution/solution.csv`의 정답과 비교해 테스트 MAE를 출력합니다.
 
-### 4. 결과 확인
+#### 4) 결과 확인
 
 - 마지막 셀에 `TEST MAE: 16.036...`가 나오면 정상입니다. 라이브러리 버전에 따라 소수점 아래가 조금 다를 수 있습니다.
 - 예측값이 채워진 제출 파일은 Colab 왼쪽 파일 패널의 `fragrance-pleasantness/sample_submission.csv`에 저장됩니다. 오른쪽 클릭 > 다운로드로 받을 수 있습니다.
 
-### 참고: 다시 실행할 때
+#### 참고: 다시 실행할 때
 
 같은 런타임에서 다시 `모두 실행`을 눌러도 됩니다. 첫 셀이 이미 받아 둔 저장소가 있으면 clone을 건너뛰고 그대로 데이터를 읽습니다.
 
-### 참고: 데이터를 처음부터 다시 만들 때
+#### 참고: 데이터를 처음부터 다시 만들 때
 
 ```
 pip install rdkit
