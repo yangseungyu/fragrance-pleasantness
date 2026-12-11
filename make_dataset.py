@@ -35,7 +35,6 @@ df = pd.DataFrame({
     "subject": w["Subject"].astype(int),
     "intensity": pd.to_numeric(w["HOW STRONG IS THE SMELL?"]),
     "familiarity": pd.to_numeric(w["HOW FAMILIAR IS THE SMELL?"]),
-    "knows_odor": np.where(w["KNOW OR DON'T KNOW THE SMELL"] == "I know what the odor is", "Yes", "No"),
     "pleasantness": pd.to_numeric(w["HOW PLEASANT IS THE SMELL?"]),
 }).reset_index(drop=True)
 
@@ -43,8 +42,7 @@ df = pd.DataFrame({
 st = pd.read_csv(f"{RAW}/stimuli.csv", index_col=0)
 st["CIDs"] = pd.to_numeric(st["CIDs"].replace({"109-19-0": "8038", "3796-70-1": "1549778"}))  # 원본에서 CAS로 적힌 2개 보정
 st["dilution"] = st["Ratio"].str.replace("/", "_", regex=False)    # 예: 1_1000
-st["log_concentration"] = np.log10(st["Concentration"])
-df = df.merge(st[["Stimulus", "CIDs", "dilution", "log_concentration"]],
+df = df.merge(st[["Stimulus", "CIDs", "dilution"]],
               left_on="stimulus", right_on="Stimulus").drop(columns="Stimulus")
 
 subj = pd.read_csv(f"{RAW}/subjects.csv", index_col=0)
@@ -59,14 +57,11 @@ FIX = {8038: "CC(C)COC(C)=O",                 # isobutyl acetate
        1549778: "CC(=O)CCC=C(C)CCC=C(C)C"}    # geranylacetone
 mol["CanonicalSMILES"] = mol.apply(lambda r: FIX.get(r["CID"], r["CanonicalSMILES"]), axis=1)
 
-PATTERNS = {   # 향료 화학에서 자주 보는 작용기
-    "n_ester": "[CX3](=O)[OX2H0][#6]",
-    "n_aldehyde": "[CX3H1](=O)[#6]",
-    "n_ketone": "[#6][CX3](=O)[#6]",
-    "n_alcohol": "[OX2H][CX4]",
-    "n_acid": "[CX3](=O)[OX2H1]",
-    "n_amine": "[NX3;!$(N-C=[O,S,N])]",
-    "n_sulfur": "[#16]",
+PATTERNS = {   # 향료 화학에서 의미가 뚜렷한 작용기
+    "n_ester": "[CX3](=O)[OX2H0][#6]",        # 에스터: 과일 향
+    "n_aldehyde": "[CX3H1](=O)[#6]",          # 알데하이드
+    "n_acid": "[CX3](=O)[OX2H1]",             # 카복실산: 시큼하고 불쾌한 냄새
+    "n_sulfur": "[#16]",                      # 황: 썩은 냄새
 }
 PAT = {k: Chem.MolFromSmarts(v) for k, v in PATTERNS.items()}
 
@@ -76,15 +71,7 @@ def featurize(smi):
         "mol_weight": Descriptors.MolWt(m),
         "logp": Descriptors.MolLogP(m),
         "tpsa": rdMolDescriptors.CalcTPSA(m),
-        "h_donors": rdMolDescriptors.CalcNumHBD(m),
-        "h_acceptors": rdMolDescriptors.CalcNumHBA(m),
-        "rot_bonds": rdMolDescriptors.CalcNumRotatableBonds(m),
-        "n_rings": rdMolDescriptors.CalcNumRings(m),
         "n_aromatic_rings": rdMolDescriptors.CalcNumAromaticRings(m),
-        "heavy_atoms": m.GetNumHeavyAtoms(),
-        "frac_sp3": rdMolDescriptors.CalcFractionCSP3(m),
-        "n_oxygen": sum(a.GetSymbol() == "O" for a in m.GetAtoms()),
-        "n_nitrogen": sum(a.GetSymbol() == "N" for a in m.GetAtoms()),
     }
     f.update({k: len(m.GetSubstructMatches(p)) for k, p in PAT.items()})
     return f
@@ -93,27 +80,24 @@ feat = pd.DataFrame([featurize(s) for s in mol["CanonicalSMILES"]])
 feat["CIDs"] = mol["CID"].values
 feat["odor_name"] = mol["OdorName"].str.strip().str.lower().values
 df = df.merge(feat, on="CIDs").drop(columns=["CIDs", "stimulus", "subject"])
-num_cols = ["mol_weight", "logp", "tpsa", "frac_sp3"]
+num_cols = ["mol_weight", "logp", "tpsa"]
 df[num_cols] = df[num_cols].round(3)
 
 # 4) 기록 관리용 컬럼 (예측과 무관) -------------------------------------------------------
 n = len(df)
 df["record_id"] = rng.choice(np.arange(100000, 1000000), size=n, replace=False)
 df["panel_code"] = [f"K{v:04d}" for v in rng.integers(1, 300, size=n)]
-df["session_slot"] = rng.integers(1, 5, size=n)
 
-cols = ["record_id", "subject_id", "gender", "age", "odor_name", "dilution", "log_concentration",
-        "intensity", "familiarity", "knows_odor",
-        "mol_weight", "logp", "tpsa", "h_donors", "h_acceptors", "rot_bonds", "n_rings",
-        "n_aromatic_rings", "heavy_atoms", "frac_sp3", "n_oxygen", "n_nitrogen",
-        "n_ester", "n_aldehyde", "n_ketone", "n_alcohol", "n_acid", "n_amine", "n_sulfur",
-        "panel_code", "session_slot", "pleasantness"]
+cols = ["record_id", "subject_id", "gender", "age", "odor_name", "dilution",
+        "intensity", "familiarity",
+        "mol_weight", "logp", "tpsa", "n_aromatic_rings",
+        "n_ester", "n_aldehyde", "n_acid", "n_sulfur",
+        "panel_code", "pleasantness"]
 df = df[cols].copy()
 
 # 5) 결측치 주입 (정답 제외) -----------------------------------------------------------------
-miss = {"age": 0.03, "gender": 0.02, "intensity": 0.04, "familiarity": 0.04, "knows_odor": 0.02,
-        "log_concentration": 0.02, "logp": 0.03, "tpsa": 0.03, "mol_weight": 0.02,
-        "h_donors": 0.02, "h_acceptors": 0.02, "rot_bonds": 0.03, "frac_sp3": 0.03}
+miss = {"age": 0.03, "gender": 0.02, "intensity": 0.04, "familiarity": 0.04,
+        "mol_weight": 0.02, "logp": 0.03, "tpsa": 0.03}
 for c, r in miss.items():
     df.loc[rng.random(n) < r, c] = np.nan
 
