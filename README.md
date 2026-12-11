@@ -69,7 +69,8 @@
 다음 두 방법 중 하나로 엽니다.
 
 - 이 README 맨 위의 **Open in Colab** 버튼을 누른다.
-- 또는 https://colab.research.google.com 에서 `파일 > 노트북 열기 > GitHub` 탭을 고르고, 검색 칸에 `yangseungyu/fragrance-pleasantness`를 입력한 뒤 `solution.ipynb`를 선택한다.
+- 또는 브라우저 주소창에 아래 주소를 붙여 넣는다.
+  https://colab.research.google.com/github/yangseungyu/fragrance-pleasantness/blob/main/solution.ipynb
 
 데이터 파일을 따로 내려받거나 Colab에 업로드할 필요는 없습니다.
 
